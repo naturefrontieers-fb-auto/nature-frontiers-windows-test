@@ -1,0 +1,43 @@
+name: Windows Test Harness
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-harness-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-verifier-tests:
+    name: Windows verifier tests (no production access)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out test harness
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check verifier script syntax
+        shell: pwsh
+        run: |
+          node --check scripts/renderer-evaluation/verify-windows-artifact.cjs
+          node --check scripts/renderer-evaluation/verify-windows-portable-python.cjs
+          node --check scripts/renderer-evaluation/verify-windows-artifact.test.cjs
+
+      - name: Run Windows artifact verifier fixture tests
+        shell: pwsh
+        run: node --test scripts/renderer-evaluation/verify-windows-artifact.test.cjs
